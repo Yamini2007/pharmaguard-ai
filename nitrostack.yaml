@@ -1,0 +1,22 @@
+version: "1"
+services:
+  - name: pharmaguard-api
+    type: web
+    dockerfile: backend/Dockerfile
+    port: 8000
+    healthcheck: /health
+    env:
+      - DATABASE_URL
+      - REDIS_URL
+      - JWT_SECRET
+      - OPENAI_API_KEY
+  - name: pharmaguard-web
+    type: web
+    dockerfile: frontend/Dockerfile
+    port: 3000
+    env:
+      - NEXT_PUBLIC_API_URL
+  - name: pharmaguard-mcp
+    type: worker
+    dockerfile: backend/Dockerfile
+    command: python -m app.mcp.server

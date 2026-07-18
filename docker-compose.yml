@@ -1,0 +1,47 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: pharmaguard
+      POSTGRES_USER: pharmaguard
+      POSTGRES_PASSWORD: pharmaguard
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pharmaguard -d pharmaguard"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes: [postgres_data:/var/lib/postgresql/data]
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  api:
+    build: ./backend
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://pharmaguard:pharmaguard@postgres:5432/pharmaguard
+      REDIS_URL: redis://redis:6379/0
+    ports: ["8000:8000"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+  web:
+    build: ./frontend
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
+    ports: ["3000:3000"]
+    depends_on: [api]
+  mcp:
+    build: ./backend
+    command: python -m app.mcp.server
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://pharmaguard:pharmaguard@postgres:5432/pharmaguard
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      postgres: {condition: service_healthy}
+volumes:
+  postgres_data:
